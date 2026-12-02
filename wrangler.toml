@@ -1,0 +1,13 @@
+name = "chunseon"
+main = "dist/server/index.js"
+compatibility_date = "2026-12-02"
+keep_vars = true
+preview_urls = false
+
+[build]
+command = "node scripts/build.mjs"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "chunseon"
+migrations_dir = "drizzle"
