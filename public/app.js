@@ -1,0 +1,221 @@
+const find = (id) => document.getElementById(id);
+const fields = ["word", "meaning", "example"];
+const form = find("editor");
+const opinion = find("opinion");
+const localKey = "hwangdo-dictionary-v1";
+let entries = [];
+let selected = null;
+let pendingId = null;
+let dirty = false;
+let busy = false;
+let ready = false;
+let profile = "";
+const linkKey = new URLSearchParams(location.hash.slice(1)).get("family");
+const familyKey = /^[0-9a-f]{64}$/.test(linkKey || "") ? linkKey : "";
+
+function status(message) {
+  find("status").textContent = message;
+}
+
+async function request(path = "", method = "GET", body) {
+  const response = await fetch("/api/entries" + path, {
+    method,
+    headers: {
+      "X-Family-Key": familyKey,
+      "X-Family-Profile": profile,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "요청을 처리하지 못했습니다.");
+  return data;
+}
+
+function renderList() {
+  const query = find("search").value.trim().normalize().toLocaleLowerCase("ko");
+  const matches = entries.filter((entry) => fields.some((key) =>
+    entry[key].normalize().toLocaleLowerCase("ko").includes(query)
+  )).sort((a, b) => a.word.localeCompare(b.word, "ko"));
+  const items = matches.map((entry) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = entry.word + " · " + entry.author;
+    if (entry.id === selected) button.setAttribute("aria-current", "true");
+    button.addEventListener("click", () => openEntry(entry.id));
+    item.append(button);
+    return item;
+  });
+  find("entries").replaceChildren(...items);
+  find("empty").textContent = items.length || !ready ? "" : query ? "검색 결과가 없습니다." : "아직 기록한 단어가 없습니다.";
+}
+
+function controls() {
+  const entry = entries.find(({ id }) => id === selected);
+  const writable = !entry || entry.mine;
+  find("save").hidden = !writable;
+  find("remove").hidden = !entry?.mine;
+  for (const field of fields) find(field).readOnly = !writable || busy;
+  for (const id of ["save", "remove", "post", "new", "import"]) find(id).disabled = busy || !ready;
+  opinion.readOnly = busy;
+}
+
+function openEntry(id, force = false) {
+  if (!force && (busy || (id && id === selected))) return;
+  if (!force && (dirty || opinion.value.trim()) && !confirm("저장하지 않은 입력을 취소할까요?")) return;
+  selected = id;
+  pendingId = null;
+  const entry = entries.find((item) => item.id === selected);
+  for (const field of fields) find(field).value = entry?.[field] ?? "";
+  find("word").setCustomValidity("");
+  opinion.value = "";
+  dirty = false;
+  find("editor-title").textContent = entry ? (entry.mine ? "단어 편집" : "단어 보기") : "새 단어";
+  find("discussion").hidden = !entry;
+  status(entry ? "작성자 · " + entry.author : "");
+  find("opinions").replaceChildren(...(entry?.opinions ?? []).map(({ author, body }) => {
+    const item = document.createElement("li");
+    const name = document.createElement("strong");
+    const text = document.createElement("p");
+    name.textContent = author;
+    text.textContent = body;
+    item.append(name, text);
+    return item;
+  }));
+  controls();
+  renderList();
+}
+
+async function refresh() {
+  const data = await request();
+  entries = data.entries;
+  find("account").textContent = "작성자 · " + data.name;
+  ready = true;
+}
+
+async function run(action) {
+  if (busy || !ready) return;
+  busy = true;
+  controls();
+  try { await action(); }
+  catch (error) { status(error.message); }
+  finally { busy = false; controls(); }
+}
+
+form.addEventListener("input", () => {
+  dirty = true;
+  find("word").setCustomValidity("");
+  status("저장 전");
+});
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (find("save").hidden) return;
+  const values = Object.fromEntries(fields.map((key) => [key, find(key).value.trim()]));
+  if (!values.word) {
+    find("word").setCustomValidity("단어를 입력해 주세요.");
+    find("word").reportValidity();
+    return;
+  }
+  run(async () => {
+    const id = selected ?? (pendingId ??= crypto.randomUUID());
+    const opinionDraft = opinion.value;
+    await request("/" + id, selected ? "PUT" : "POST", values);
+    dirty = false;
+    await refresh();
+    openEntry(id, true);
+    opinion.value = opinionDraft;
+  });
+});
+find("remove").addEventListener("click", () => {
+  if (!selected || !confirm("이 단어를 삭제할까요?")) return;
+  run(async () => {
+    await request("/" + selected, "DELETE");
+    await refresh();
+    openEntry(null, true);
+    status("단어를 삭제했습니다.");
+  });
+});
+find("opinion-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!selected) return;
+  if (dirty) {
+    status("단어의 수정 내용을 먼저 저장해 주세요.");
+    return;
+  }
+  run(async () => {
+    await request("/" + selected + "/opinions", "POST", { body: opinion.value });
+    opinion.value = "";
+    await refresh();
+    openEntry(selected, true);
+  });
+});
+find("new").addEventListener("click", () => { openEntry(null); if (!dirty) find("word").focus(); });
+find("search").addEventListener("input", renderList);
+window.addEventListener("beforeunload", (event) => {
+  if (!dirty && !opinion.value.trim()) return;
+  event.preventDefault();
+  event.returnValue = true;
+});
+
+let local = [];
+try {
+  const data = JSON.parse(localStorage.getItem(localKey) || "[]");
+  if (Array.isArray(data)) local = data;
+} catch {}
+find("import").hidden = !local.length;
+find("import").addEventListener("click", () => {
+  if (dirty || opinion.value.trim()) {
+    status("현재 입력을 저장한 뒤 가져와 주세요.");
+    return;
+  }
+  if (!confirm("이 브라우저에 저장된 단어를 선택한 사람의 이름으로 가져올까요?")) return;
+  run(async () => {
+    for (const entry of local) await request("/" + encodeURIComponent(entry.id), "POST", entry);
+    await refresh();
+    openEntry(selected, true);
+    find("import").hidden = true;
+    status("이 브라우저의 단어를 가져왔습니다.");
+  });
+});
+const picker = find("family-picker");
+const dictionary = find("dictionary");
+const familyStatus = find("family-status");
+const profileButtons = [...picker.querySelectorAll("[data-profile]")];
+
+if (!familyKey) familyStatus.textContent = "가족에게 받은 사전 링크를 열어 주세요.";
+
+for (const button of profileButtons) {
+  button.disabled = !familyKey;
+  button.addEventListener("click", async () => {
+    profile = button.dataset.profile;
+    profileButtons.forEach((choice) => { choice.disabled = true; });
+    familyStatus.textContent = "사전을 불러오는 중…";
+    try {
+      await refresh();
+      find("search").value = "";
+      openEntry(null, true);
+      find("import").hidden = !local.length || local.every(({ id }) => entries.some((entry) => entry.id === id));
+      picker.hidden = true;
+      dictionary.hidden = false;
+      find("new").focus();
+    } catch (error) {
+      familyStatus.textContent = error.message;
+    } finally {
+      profileButtons.forEach((choice) => { choice.disabled = false; });
+    }
+  });
+}
+
+find("switch-profile").addEventListener("click", () => {
+  if (busy || ((dirty || opinion.value.trim()) && !confirm("저장하지 않은 입력을 취소할까요?"))) return;
+  ready = false;
+  profile = "";
+  entries = [];
+  openEntry(null, true);
+  dictionary.hidden = true;
+  picker.hidden = false;
+  familyStatus.textContent = "";
+  profileButtons[0].focus();
+});
+controls();

@@ -1,0 +1,114 @@
+:root {
+  color-scheme: light;
+  --paper: #f4ecdb;
+  --page: #fffaf0;
+  --ink: #252c29;
+  --indigo: #204650;
+  --clay: #943e2b;
+  --rule: #cfc2aa;
+  --serif: "Noto Serif KR", "Nanum Myeongjo", Batang, "AppleMyungjo", Georgia, serif;
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input, textarea { font: inherit; color: inherit; }
+button {
+  cursor: pointer;
+  background: var(--page);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: .65rem .9rem;
+}
+button:hover { border-color: var(--indigo); }
+:focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; }
+.cover { border-top: 7px solid var(--indigo); background: #eee2c9; }
+.cover-inner {
+  max-width: 1200px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(300px, .82fr) 1.18fr;
+  min-height: 295px;
+}
+.cover-copy {
+  position: relative;
+  z-index: 1;
+  padding: 2.2rem 1.5rem 2.2rem clamp(1.25rem, 5vw, 4rem);
+  align-self: center;
+}
+h1 {
+  margin: 0;
+  color: var(--indigo);
+  font: 800 clamp(2.3rem, 5.7vw, 4.5rem)/1.13 var(--serif);
+  letter-spacing: -.055em;
+}
+h1 span { display: block; font-size: .43em; letter-spacing: -.025em; margin-bottom: .48rem; }
+.cover-art {
+  background: linear-gradient(90deg, #eee2c9 0%, #eee2c900 25%), url("hwangdo-coast.webp") center 59% / cover no-repeat, #e4d4b7;
+}
+main {
+  max-width: 1120px;
+  margin: 1.6rem auto 2.4rem;
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  border: 1px solid var(--rule);
+  border-top: 3px double var(--indigo);
+  background: var(--page);
+}
+aside { padding: 1.55rem 1.2rem; border-right: 1px solid var(--rule); background: #f6efdf; }
+.list-top, .actions { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
+.list-top h2, section h2 { color: var(--indigo); font-family: var(--serif); }
+.list-top h2 { font-size: 1.09rem; margin: 0; }
+.primary { background: var(--indigo); color: #fffdf5; border-color: var(--indigo); min-width: 5rem; }
+.primary:hover { background: #17343c; }
+input[type=search] { width: 100%; margin: 1rem 0 .55rem; padding: .65rem; border: 1px solid var(--rule); border-radius: 4px; background: var(--page); }
+#entries { list-style: none; margin: 0; padding: 0; max-height: 52dvh; overflow: auto; }
+#entries button { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; overflow-wrap: anywhere; }
+#entries button[aria-current=true] { background: #e2e9e4; font-weight: 700; color: var(--indigo); }
+#empty, #status { color: #4c5753; font-size: .88rem; }
+section { padding: 1.65rem clamp(1.2rem, 4.5vw, 3.7rem) 2rem; }
+section h2 { margin: 0 0 1.45rem; padding-bottom: .9rem; border-bottom: 1px solid var(--rule); font-size: 1.45rem; }
+label { display: block; font-weight: 750; color: var(--indigo); margin-bottom: .4rem; }
+form input, textarea { display: block; width: 100%; border: 1px solid var(--rule); border-radius: 4px; background: #fffcf5; padding: .7rem .8rem; margin-bottom: 1.18rem; }
+form input { font: 700 1.36rem/1.4 var(--serif); }
+textarea { resize: vertical; min-height: 5.7rem; line-height: 1.65; }
+::placeholder { color: #68645a; opacity: 1; font: 400 1rem/1.45 system-ui, sans-serif; }
+.form-buttons { display: flex; gap: .5rem; }
+#remove { color: var(--clay); }
+@media (max-width: 1170px) { main { margin-inline: 1.15rem; } }
+@media (max-width: 650px) {
+  .cover-inner { display: block; min-height: 0; }
+  .cover-copy { padding-block: 1.35rem 1rem; }
+  .cover-art { height: 125px; background-image: linear-gradient(180deg, #eee2c9, #eee2c900 26%), url("hwangdo-coast.webp"); }
+  main { display: block; margin: .85rem .75rem 1.3rem; }
+  aside { padding: .95rem 1rem; border-right: 0; border-bottom: 1px solid var(--rule); }
+  #entries { max-height: 150px; }
+  section { padding: 1.25rem 1rem; }
+  .actions { flex-wrap: wrap; }
+}
+#account { color: var(--indigo); font-size: .88rem; }
+#discussion { margin-top: 2.2rem; padding-top: 1.25rem; border-top: 2px double var(--rule); }
+#opinions { list-style: none; padding: 0; }
+#opinions li { border-bottom: 1px solid var(--rule); padding: .55rem 0; }
+#opinions p { margin: .35rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+button:disabled { opacity: .55; cursor: default; }
+input:read-only, textarea:read-only { background: #f6efdf; }
+[hidden] { display: none !important; }
+.family-picker {
+  max-width: 32rem;
+  margin: 1.6rem auto;
+  padding: 1.6rem;
+  text-align: center;
+  border: 1px solid var(--rule);
+  border-top: 3px double var(--indigo);
+  background: var(--page);
+}
+.family-picker h2 { margin: 0 0 1rem; color: var(--indigo); font-family: var(--serif); }
+.family-buttons, .account-row { display: flex; align-items: center; gap: .6rem; }
+.family-buttons { justify-content: center; }
+.family-buttons button { min-width: 4.5rem; background: var(--indigo); color: var(--page); }
+#family-status:empty { display: none; }
+.account-row { justify-content: space-between; }
+.account-row button { font-size: .88rem; padding: .4rem .6rem; }
+@media (max-width: 550px) { .family-picker { margin-inline: .75rem; } }

@@ -1,0 +1,93 @@
+const reply = (data, status = 200) => Response.json(data, {
+  status, headers: { "cache-control": "no-store" },
+});
+const error = (message, status) => reply({ error: message }, status);
+
+const profiles = new Map([["sungyu", "순규"], ["jiyeon", "지연"], ["yanggyu", "양규"]]);
+
+function identity(request, secret) {
+  if (!secret || request.headers.get("x-family-key") !== secret) return null;
+  const profile = request.headers.get("x-family-profile");
+  const name = profiles.get(profile);
+  return name ? { id: "family:" + profile, name } : null;
+}
+
+function entryValues(data) {
+  if (!data || typeof data !== "object") return null;
+  const values = ["word", "meaning", "example"].map((key) => typeof data[key] === "string" ? data[key].trim() : null);
+  return values[0] && values.every((value) => value !== null) &&
+    values[0].length <= 200 && values.slice(1).every((value) => value.length <= 12000) ? values : null;
+}
+
+// The previous private version had one writer, Yanggyu.
+const ownsEntry = "(author_id = ? OR (author_id NOT LIKE 'family:%' AND ? = 'family:yanggyu'))";
+
+async function api(request, url, db, user) {
+  const { method } = request;
+  if (method !== "GET" && request.headers.get("origin") !== url.origin) return error("요청을 확인할 수 없습니다.", 403);
+  if (url.pathname === "/api/entries" && method === "GET") {
+    const [entries, opinions] = await db.batch([
+      db.prepare(`SELECT id, CASE WHEN author_id LIKE 'family:%' THEN author_name ELSE '양규' END AS author,
+        ${ownsEntry} AS mine, word, meaning, example FROM entries`).bind(user.id, user.id),
+      db.prepare("SELECT entry_id, author_name AS author, body FROM opinions ORDER BY created_at, rowid"),
+    ]);
+    const byEntry = new Map(entries.results.map((entry) => [entry.id, { ...entry, opinions: [] }]));
+    for (const { entry_id, ...opinion } of opinions.results) byEntry.get(entry_id)?.opinions.push(opinion);
+    return reply({ name: user.name, entries: [...byEntry.values()] });
+  }
+  const match = url.pathname.match(/^\/api\/entries\/([a-f0-9-]{36})(\/opinions)?$/i);
+  if (!match) return error("항목을 찾을 수 없습니다.", 404);
+  const [, id, opinions] = match;
+  if (!opinions && method === "DELETE") {
+    const result = await db.prepare(`DELETE FROM entries WHERE id = ? AND ${ownsEntry}`).bind(id, user.id, user.id).run();
+    return result.meta.changes ? reply({ id }) : error("작성자만 삭제할 수 있습니다.", 403);
+  }
+  if (!["POST", "PUT"].includes(method)) return error("지원하지 않는 요청입니다.", 405);
+  if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return error("입력 내용을 확인해 주세요.", 415);
+  const data = await request.json().catch(() => null);
+  if (opinions && method === "POST") {
+    const body = typeof data?.body === "string" ? data.body.trim() : "";
+    if (!body || body.length > 4000) return error("의견을 1~4,000자로 적어 주세요.", 400);
+    const result = await db.prepare(`
+      INSERT INTO opinions (id, entry_id, author_name, body)
+      SELECT ?, id, ?, ? FROM entries WHERE id = ?
+    `).bind(crypto.randomUUID(), user.name, body, id).run();
+    return result.meta.changes ? reply({ id }, 201) : error("이 단어가 삭제되었습니다.", 404);
+  }
+  if (opinions) return error("지원하지 않는 요청입니다.", 405);
+  const values = entryValues(data);
+  if (!values) return error("단어, 뜻, 용례의 입력 내용을 확인해 주세요.", 400);
+  if (method === "POST") {
+    const result = await db.prepare(`
+      INSERT INTO entries (id, author_id, author_name, word, meaning, example)
+      VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING
+    `).bind(id, user.id, user.name, ...values).run();
+    if (result.meta.changes) return reply({ id }, 201);
+    const existing = await db.prepare(`SELECT 1 AS owned FROM entries WHERE id = ? AND ${ownsEntry}`).bind(id, user.id, user.id).first();
+    return existing ? reply({ id }) : error("이미 등록된 항목입니다.", 409);
+  }
+  const result = await db.prepare(`
+    UPDATE entries SET word = ?, meaning = ?, example = ? WHERE id = ? AND ${ownsEntry}
+  `).bind(...values, id, user.id, user.id).run();
+  return result.meta.changes ? reply({ id }) : error("작성자만 수정할 수 있습니다.", 403);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/")) {
+      const user = identity(request, env.FAMILY_KEY);
+      if (!user) return error("가족에게 받은 사전 링크를 열어 주세요.", 401);
+      try { return await api(request, url, env.DB, user); }
+      catch (cause) {
+        console.error(cause);
+        return error("사전을 불러오거나 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.", 500);
+      }
+    }
+    const asset = Object.hasOwn(assets, url.pathname) ? assets[url.pathname] : null;
+    if (!asset) return new Response("Not found", { status: 404 });
+    return new Response(Uint8Array.from(atob(asset.content), (character) => character.charCodeAt(0)), {
+      headers: { "content-type": asset.type, "cache-control": "no-cache" },
+    });
+  },
+};
