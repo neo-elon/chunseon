@@ -5,8 +5,7 @@ const error = (message, status) => reply({ error: message }, status);
 
 const profiles = new Map([["sungyu", "순규"], ["jiyeon", "지연"], ["yanggyu", "양규"]]);
 
-function identity(request, secret) {
-  if (!secret || request.headers.get("x-family-key") !== secret) return null;
+function selectedProfile(request) {
   const profile = request.headers.get("x-family-profile");
   const name = profiles.get(profile);
   return name ? { id: "family:" + profile, name } : null;
@@ -76,8 +75,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/")) {
-      const user = identity(request, env.FAMILY_KEY);
-      if (!user) return error("가족에게 받은 사전 링크를 열어 주세요.", 401);
+      const user = selectedProfile(request);
+      if (!user) return error("먼저 이름을 선택해 주세요.", 400);
       try { return await api(request, url, env.DB, user); }
       catch (cause) {
         console.error(cause);

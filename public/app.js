@@ -10,8 +10,6 @@ let dirty = false;
 let busy = false;
 let ready = false;
 let profile = "";
-const linkKey = new URLSearchParams(location.hash.slice(1)).get("family");
-const familyKey = /^[0-9a-f]{64}$/.test(linkKey || "") ? linkKey : "";
 
 function status(message) {
   find("status").textContent = message;
@@ -21,7 +19,6 @@ async function request(path = "", method = "GET", body) {
   const response = await fetch("/api/entries" + path, {
     method,
     headers: {
-      "X-Family-Key": familyKey,
       "X-Family-Profile": profile,
       ...(body ? { "Content-Type": "application/json" } : {}),
     },
@@ -183,10 +180,8 @@ const dictionary = find("dictionary");
 const familyStatus = find("family-status");
 const profileButtons = [...picker.querySelectorAll("[data-profile]")];
 
-if (!familyKey) familyStatus.textContent = "가족에게 받은 사전 링크를 열어 주세요.";
 
 for (const button of profileButtons) {
-  button.disabled = !familyKey;
   button.addEventListener("click", async () => {
     profile = button.dataset.profile;
     profileButtons.forEach((choice) => { choice.disabled = true; });

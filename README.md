@@ -2,6 +2,6 @@
 
 충남 태안 황도말의 단어, 뜻, 용례와 가족 의견을 기록하는 웹 사전입니다.
 
-`node scripts/build.mjs`로 `dist/server/index.js`를 빌드합니다. 운영 환경에는 Cloudflare Worker, D1 바인딩 `DB`, 비밀 환경 변수 `FAMILY_KEY`가 필요합니다. D1 스키마는 `drizzle/`에 있습니다.
+`node scripts/build.mjs`로 `dist/server/index.js`를 빌드합니다. 운영 환경에는 Cloudflare Worker, D1 바인딩 `DB`가 필요합니다. D1 스키마는 `drizzle/`에 있습니다.
 
-이 저장소는 소스 코드 보관용입니다. 운영 사이트와 데이터베이스는 기존 Sites 환경에서 관리하며 GitHub 커밋은 운영 사이트에 자동으로 배포되지 않습니다.
+`main` 브랜치는 Cloudflare Workers에 자동 배포됩니다. 접속자는 로그인 없이 이름을 선택합니다. 이름은 작성자 표시와 편집 메뉴에 사용되며, 사전 주소를 아는 사람은 누구나 이름을 선택할 수 있습니다.
