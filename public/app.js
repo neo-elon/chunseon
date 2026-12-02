@@ -2,6 +2,8 @@ const find = (id) => document.getElementById(id);
 const fields = ["word", "meaning", "example", "episode"];
 const form = find("editor");
 const opinion = find("opinion");
+const opinionForm = find("opinion-form");
+const addOpinion = find("add-opinion");
 const localKey = "hwangdo-dictionary-v1";
 let entries = [];
 let selected = null;
@@ -56,6 +58,7 @@ function controls() {
   for (const field of fields) find(field).readOnly = !writable || busy;
   for (const id of ["save", "remove", "post", "new", "import"]) find(id).disabled = busy || !ready;
   opinion.readOnly = busy;
+  addOpinion.disabled = busy || !ready;
 }
 
 function openEntry(id, force = false) {
@@ -70,6 +73,9 @@ function openEntry(id, force = false) {
   dirty = false;
   find("editor-title").textContent = entry ? (entry.mine ? "단어 편집" : "단어 보기") : "새 단어";
   find("discussion").hidden = !entry;
+  addOpinion.hidden = !entry || Boolean(entry.mine);
+  addOpinion.setAttribute("aria-expanded", "false");
+  opinionForm.hidden = !entry?.mine;
   status(entry ? "작성자 · " + entry.author : "");
   find("opinions").replaceChildren(...(entry?.opinions ?? []).map(({ author, body }) => {
     const item = document.createElement("li");
@@ -133,7 +139,13 @@ find("remove").addEventListener("click", () => {
     status("단어를 삭제했습니다.");
   });
 });
-find("opinion-form").addEventListener("submit", (event) => {
+addOpinion.addEventListener("click", () => {
+  opinionForm.hidden = false;
+  addOpinion.hidden = true;
+  addOpinion.setAttribute("aria-expanded", "true");
+  opinion.focus();
+});
+opinionForm.addEventListener("submit", (event) => {
   event.preventDefault();
   if (!selected) return;
   if (dirty) {
@@ -145,6 +157,7 @@ find("opinion-form").addEventListener("submit", (event) => {
     opinion.value = "";
     await refresh();
     openEntry(selected, true);
+    if (!addOpinion.hidden) addOpinion.focus();
   });
 });
 find("new").addEventListener("click", () => { openEntry(null); if (!dirty) find("word").focus(); });
