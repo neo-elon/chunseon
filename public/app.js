@@ -1,5 +1,5 @@
 const find = (id) => document.getElementById(id);
-const fields = ["word", "meaning", "example"];
+const fields = ["word", "meaning", "example", "episode"];
 const form = find("editor");
 const opinion = find("opinion");
 const localKey = "hwangdo-dictionary-v1";

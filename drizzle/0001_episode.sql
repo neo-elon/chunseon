@@ -1,0 +1,1 @@
+ALTER TABLE entries ADD COLUMN episode TEXT NOT NULL DEFAULT '';

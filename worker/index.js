@@ -14,8 +14,9 @@ function selectedProfile(request) {
 function entryValues(data) {
   if (!data || typeof data !== "object") return null;
   const values = ["word", "meaning", "example"].map((key) => typeof data[key] === "string" ? data[key].trim() : null);
+  if (data.episode !== undefined && (typeof data.episode !== "string" || data.episode.trim().length > 12000)) return null;
   return values[0] && values.every((value) => value !== null) &&
-    values[0].length <= 200 && values.slice(1).every((value) => value.length <= 12000) ? values : null;
+    values[0].length <= 200 && values.slice(1).every((value) => value.length <= 12000) ? [...values, data.episode?.trim() ?? null] : null;
 }
 
 // The previous private version had one writer, Yanggyu.
@@ -27,7 +28,7 @@ async function api(request, url, db, user) {
   if (url.pathname === "/api/entries" && method === "GET") {
     const [entries, opinions] = await db.batch([
       db.prepare(`SELECT id, CASE WHEN author_id LIKE 'family:%' THEN author_name ELSE '양규' END AS author,
-        ${ownsEntry} AS mine, word, meaning, example FROM entries`).bind(user.id, user.id),
+        ${ownsEntry} AS mine, word, meaning, example, episode FROM entries`).bind(user.id, user.id),
       db.prepare("SELECT entry_id, author_name AS author, body FROM opinions ORDER BY created_at, rowid"),
     ]);
     const byEntry = new Map(entries.results.map((entry) => [entry.id, { ...entry, opinions: [] }]));
@@ -55,18 +56,18 @@ async function api(request, url, db, user) {
   }
   if (opinions) return error("지원하지 않는 요청입니다.", 405);
   const values = entryValues(data);
-  if (!values) return error("단어, 뜻, 용례의 입력 내용을 확인해 주세요.", 400);
+  if (!values) return error("단어, 뜻풀이, 예문, 에피소드의 입력 내용을 확인해 주세요.", 400);
   if (method === "POST") {
     const result = await db.prepare(`
-      INSERT INTO entries (id, author_id, author_name, word, meaning, example)
-      VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING
+      INSERT INTO entries (id, author_id, author_name, word, meaning, example, episode)
+      VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, '')) ON CONFLICT(id) DO NOTHING
     `).bind(id, user.id, user.name, ...values).run();
     if (result.meta.changes) return reply({ id }, 201);
     const existing = await db.prepare(`SELECT 1 AS owned FROM entries WHERE id = ? AND ${ownsEntry}`).bind(id, user.id, user.id).first();
     return existing ? reply({ id }) : error("이미 등록된 항목입니다.", 409);
   }
   const result = await db.prepare(`
-    UPDATE entries SET word = ?, meaning = ?, example = ? WHERE id = ? AND ${ownsEntry}
+    UPDATE entries SET word = ?, meaning = ?, example = ?, episode = COALESCE(?, episode) WHERE id = ? AND ${ownsEntry}
   `).bind(...values, id, user.id, user.id).run();
   return result.meta.changes ? reply({ id }) : error("작성자만 수정할 수 있습니다.", 403);
 }
