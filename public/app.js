@@ -40,7 +40,7 @@ function renderList() {
     const item = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = entry.word + " · " + entry.author;
+    button.textContent = entry.word;
     if (entry.id === selected) button.setAttribute("aria-current", "true");
     button.addEventListener("click", () => openEntry(entry.id));
     item.append(button);
