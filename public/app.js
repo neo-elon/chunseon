@@ -302,6 +302,55 @@ const picker = find("family-picker");
 const profileMenu = find("profile-menu");
 const menuTrigger = profileMenu.querySelector("summary");
 
+function formatDictionary(entries) {
+  const sections = [...entries].sort((a, b) => a.word.localeCompare(b.word, "ko")).map((entry) => {
+    const lines = [
+      entry.word,
+      "작성자: " + entry.author,
+      "뜻풀이: " + (entry.meaning || ""),
+      "예문: " + (entry.example || ""),
+      "에피소드: " + (entry.episode || ""),
+    ];
+    for (const { author, body } of entry.opinions ?? []) {
+      lines.push("", "추가 에피소드 (" + author + ")", body);
+    }
+    return lines.join("\n");
+  });
+  return ["강춘선 여사의 황도말 사전", ...sections].join("\n\n").replace(/\r?\n/g, "\r\n") + "\r\n";
+}
+
+const exportButton = find("export-dictionary");
+const exportStatus = find("export-status");
+exportButton.addEventListener("click", async () => {
+  exportButton.disabled = true;
+  exportButton.textContent = "내보내는 중…";
+  exportStatus.hidden = true;
+  try {
+    const { entries: allEntries } = await request();
+    if (!allEntries.length) {
+      exportStatus.textContent = "등록된 표현이 없습니다.";
+      exportStatus.hidden = false;
+      return;
+    }
+    const url = URL.createObjectURL(new Blob(["\uFEFF", formatDictionary(allEntries)], {
+      type: "text/plain;charset=utf-8",
+    }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "황도말 사전.txt";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    exportStatus.textContent = error.message;
+    exportStatus.hidden = false;
+  } finally {
+    exportButton.disabled = false;
+    exportButton.textContent = "내보내기";
+  }
+});
+
 profileMenu.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || !profileMenu.open) return;
   profileMenu.open = false;
@@ -346,6 +395,7 @@ find("switch-profile").addEventListener("click", () => {
   dictionary.hidden = true;
   profileMenu.open = false;
   profileMenu.hidden = true;
+  exportStatus.hidden = true;
   picker.hidden = false;
   familyStatus.textContent = "";
   profileButtons[0].focus();
