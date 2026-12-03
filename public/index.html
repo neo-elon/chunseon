@@ -10,6 +10,13 @@
 <header class="site-header">
   <div class="site-header-inner">
     <h1><a href="/">강춘선 여사의 황도말 사전</a></h1>
+    <details id="profile-menu" hidden>
+      <summary>메뉴</summary>
+      <div class="profile-menu-panel">
+        <p id="account"></p>
+        <button type="button" id="switch-profile">사용자 변경</button>
+      </div>
+    </details>
   </div>
 </header>
 <div id="family-picker" class="family-picker" aria-labelledby="family-title">
@@ -26,7 +33,6 @@
 <div class="list-top"><h2>단어 목록</h2><button id="new" type="button">+ 새 단어</button></div>
 <input id="search" type="search" placeholder="사전 검색" aria-label="단어, 뜻풀이, 예문, 에피소드 검색">
 <ul id="entries"></ul><p id="empty"></p>
-<div class="account-row"><p id="account"></p><button type="button" id="switch-profile">사용자 변경</button></div>
 <button id="import" type="button" hidden>이 브라우저의 단어 가져오기</button>
 </aside>
 <section class="article" aria-labelledby="editor-title">

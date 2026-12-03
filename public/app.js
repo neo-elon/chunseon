@@ -198,6 +198,17 @@ find("import").addEventListener("click", () => {
   });
 });
 const picker = find("family-picker");
+const profileMenu = find("profile-menu");
+const menuTrigger = profileMenu.querySelector("summary");
+
+profileMenu.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !profileMenu.open) return;
+  profileMenu.open = false;
+  menuTrigger.focus();
+});
+document.addEventListener("click", (event) => {
+  if (profileMenu.open && !profileMenu.contains(event.target)) profileMenu.open = false;
+});
 const dictionary = find("dictionary");
 const familyStatus = find("family-status");
 const profileButtons = [...picker.querySelectorAll("[data-profile]")];
@@ -215,6 +226,7 @@ for (const button of profileButtons) {
       find("import").hidden = !local.length || local.every(({ id }) => entries.some((entry) => entry.id === id));
       picker.hidden = true;
       dictionary.hidden = false;
+      profileMenu.hidden = false;
       find("new").focus();
     } catch (error) {
       familyStatus.textContent = error.message;
@@ -231,6 +243,8 @@ find("switch-profile").addEventListener("click", () => {
   entries = [];
   openEntry(null, true);
   dictionary.hidden = true;
+  profileMenu.open = false;
+  profileMenu.hidden = true;
   picker.hidden = false;
   familyStatus.textContent = "";
   profileButtons[0].focus();
