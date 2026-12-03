@@ -169,7 +169,8 @@ form input:read-only, textarea:read-only { background: var(--subtle); border-col
   padding: 1.5rem 1.15rem 2.25rem;
   line-height: 1.6;
 }
-.guide-page h2 { font-size: 1.25rem; margin-top: 1.25rem; }
+.guide-page .guide-title { font-size: clamp(1.45rem, 4.5vw, 2rem); }
+.guide-page h3 { font-size: 1.25rem; margin: 1.25rem 0 0; }
 .guide-page p, .guide-page ul { margin: .4rem 0 .85rem; }
 .guide-page ul { padding-inline-start: 1.4rem; }
 .guide-page li + li { margin-top: .3rem; }
