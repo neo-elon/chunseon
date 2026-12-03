@@ -5,6 +5,8 @@ const opinion = find("opinion");
 const opinionForm = find("opinion-form");
 const addOpinion = find("add-opinion");
 const localKey = "hwangdo-dictionary-v1";
+const pageSize = 5;
+let listLimit = pageSize;
 let entries = [];
 let selected = null;
 let pendingId = null;
@@ -33,10 +35,10 @@ async function request(path = "", method = "GET", body) {
 
 function renderList() {
   const query = find("search").value.trim().normalize().toLocaleLowerCase("ko");
-  const matches = entries.filter((entry) => fields.some((key) =>
+  const matches = query ? entries.filter((entry) => fields.some((key) =>
     entry[key].normalize().toLocaleLowerCase("ko").includes(query)
-  )).sort((a, b) => a.word.localeCompare(b.word, "ko"));
-  const items = matches.map((entry) => {
+  )).sort((a, b) => a.word.localeCompare(b.word, "ko")) : entries;
+  const items = matches.slice(0, listLimit).map((entry) => {
     const item = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
@@ -47,6 +49,7 @@ function renderList() {
     return item;
   });
   find("entries").replaceChildren(...items);
+  find("show-more").hidden = matches.length <= listLimit;
   find("empty").textContent = items.length || !ready ? "" : query ? "검색 결과가 없습니다." : "아직 기록한 표현이 없습니다.";
 }
 
@@ -95,7 +98,19 @@ function openEntry(id, force = false) {
 
 async function refresh() {
   const data = await request();
-  entries = data.entries;
+  const fresh = new Map(data.entries.map((entry) => [entry.id, entry]));
+  const retained = entries.flatMap(({ id }) => {
+    const entry = fresh.get(id);
+    if (!entry) return [];
+    fresh.delete(id);
+    return [entry];
+  });
+  const added = [...fresh.values()];
+  for (let index = added.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [added[index], added[other]] = [added[other], added[index]];
+  }
+  entries = [...added, ...retained];
   find("account").textContent = "현재 접속자 " + data.name;
   ready = true;
 }
@@ -171,7 +186,16 @@ opinionForm.addEventListener("submit", (event) => {
   });
 });
 find("new").addEventListener("click", () => { openEntry(null); if (!dirty) find("word").focus(); });
-find("search").addEventListener("input", renderList);
+find("search").addEventListener("input", () => {
+  listLimit = pageSize;
+  renderList();
+});
+find("show-more").addEventListener("click", () => {
+  const firstAdded = listLimit;
+  listLimit += pageSize;
+  renderList();
+  find("entries").children[firstAdded]?.querySelector("button").focus();
+});
 window.addEventListener("beforeunload", (event) => {
   if (!dirty && !opinion.value.trim()) return;
   event.preventDefault();
@@ -223,6 +247,7 @@ for (const button of profileButtons) {
     try {
       await refresh();
       find("search").value = "";
+      listLimit = pageSize;
       openEntry(null, true);
       find("import").hidden = !local.length || local.every(({ id }) => entries.some((entry) => entry.id === id));
       picker.hidden = true;
