@@ -47,7 +47,7 @@ function renderList() {
     return item;
   });
   find("entries").replaceChildren(...items);
-  find("empty").textContent = items.length || !ready ? "" : query ? "검색 결과가 없습니다." : "아직 기록한 단어가 없습니다.";
+  find("empty").textContent = items.length || !ready ? "" : query ? "검색 결과가 없습니다." : "아직 기록한 표현이 없습니다.";
 }
 
 function controls() {
@@ -72,13 +72,13 @@ function openEntry(id, force = false) {
   opinion.value = "";
   dirty = false;
   const editorTitle = find("editor-title");
-  editorTitle.textContent = entry ? (entry.mine ? "단어 편집" : "단어 보기") : "새 단어";
+  editorTitle.textContent = entry ? (entry.mine ? "표현 편집" : "표현 보기") : "새 표현";
   editorTitle.hidden = Boolean(entry);
   find("discussion").hidden = !entry;
   addOpinion.hidden = !entry;
   addOpinion.setAttribute("aria-expanded", "false");
   opinionForm.hidden = true;
-  find("word").labels[0].textContent = entry ? `단어 (작성자 : ${entry.author})` : "단어";
+  find("word").labels[0].textContent = entry ? `표현 (작성자 : ${entry.author})` : "표현";
   status("");
   find("opinions").replaceChildren(...(entry?.opinions ?? []).map(({ author, body }) => {
     const item = document.createElement("li");
@@ -119,7 +119,7 @@ form.addEventListener("submit", (event) => {
   if (find("save").hidden) return;
   const values = Object.fromEntries(fields.map((key) => [key, find(key).value.trim()]));
   if (!values.word) {
-    find("word").setCustomValidity("단어를 입력해 주세요.");
+    find("word").setCustomValidity("표현을 입력해 주세요.");
     find("word").reportValidity();
     return;
   }
@@ -137,12 +137,12 @@ form.addEventListener("submit", (event) => {
   });
 });
 find("remove").addEventListener("click", () => {
-  if (!selected || !confirm("이 단어를 삭제할까요?")) return;
+  if (!selected || !confirm("이 표현을 삭제할까요?")) return;
   run(async () => {
     await request("/" + selected, "DELETE");
     await refresh();
     openEntry(null, true);
-    status("단어를 삭제했습니다.");
+    status("표현을 삭제했습니다.");
   });
 });
 function openOpinionForm() {
@@ -159,7 +159,7 @@ opinionForm.addEventListener("submit", (event) => {
   event.preventDefault();
   if (!selected) return;
   if (dirty) {
-    status("단어의 수정 내용을 먼저 저장해 주세요.");
+    status("표현의 수정 내용을 먼저 저장해 주세요.");
     return;
   }
   run(async () => {
@@ -189,13 +189,13 @@ find("import").addEventListener("click", () => {
     status("현재 입력을 저장한 뒤 가져와 주세요.");
     return;
   }
-  if (!confirm("이 브라우저에 저장된 단어를 선택한 사람의 이름으로 가져올까요?")) return;
+  if (!confirm("이 브라우저에 저장된 표현을 선택한 사람의 이름으로 가져올까요?")) return;
   run(async () => {
     for (const entry of local) await request("/" + encodeURIComponent(entry.id), "POST", entry);
     await refresh();
     openEntry(selected, true);
     find("import").hidden = true;
-    status("이 브라우저의 단어를 가져왔습니다.");
+    status("이 브라우저의 표현을 가져왔습니다.");
   });
 });
 const picker = find("family-picker");

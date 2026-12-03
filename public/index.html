@@ -22,7 +22,7 @@
 <main id="family-picker" class="guide-page" aria-labelledby="family-title">
   <h2 id="family-title" class="guide-title">사용법 안내</h2>
   <h3>이름 선택하기</h3>
-  <p>첫 화면에서 본인 이름을 누르세요. 단어 수정은 본인이 올린 것만 수정이나 삭제가 가능합니다. 다른 사람이 올린 단어에 내 에피소드를 추가하려면 하단의 '내 에피소드 추가' 버튼을 눌러주세요.</p>
+  <p>첫 화면에서 본인 이름을 누르세요. 본인이 올린 표현만 수정하거나 삭제할 수 있습니다. 다른 사람이 올린 표현에 내 에피소드를 추가하려면 하단의 '내 에피소드 추가' 버튼을 눌러주세요.</p>
   <div class="family-buttons">
     <button type="button" data-profile="sungyu">순규</button>
     <button type="button" data-profile="jiyeon">지연</button>
@@ -30,10 +30,10 @@
   </div>
   <p id="family-status" role="status"></p>
 
-  <h3>새 단어 등록하기</h3>
-  <p>단어 목록 옆의 ‘+ 새 단어’를 누르고 아래 칸을 채운 뒤 ‘저장’을 누르세요.</p>
+  <h3>새 표현 등록하기</h3>
+  <p>표현 목록 옆의 ‘+ 새 표현’를 누르고 아래 칸을 채운 뒤 ‘저장’을 누르세요.</p>
   <ul>
-    <li><strong>단어</strong>는 엄마 발음 그대로 적어요.</li>
+    <li><strong>표현</strong>는 엄마 발음 그대로 적어요.</li>
     <li><strong>뜻풀이</strong>에는 엄마가 그 말을 어떤 뜻으로 쓰셨는지 적어요.</li>
     <li><strong>예문</strong>에는 그 말이 들어간 문장을 실감 나게 적어요.</li>
     <li><strong>에피소드</strong>에는 그 말과 얽힌 일을 이야기처럼 자세히 적어요.</li>
@@ -41,16 +41,16 @@
 
 </main>
 <main id="dictionary" hidden>
-<aside aria-label="단어 목록">
-<div class="list-top"><h2>단어 목록</h2><button id="new" type="button">+ 새 단어</button></div>
-<input id="search" type="search" placeholder="사전 검색" aria-label="단어, 뜻풀이, 예문, 에피소드 검색">
+<aside aria-label="표현 목록">
+<div class="list-top"><h2>표현 목록</h2><button id="new" type="button">+ 새 표현</button></div>
+<input id="search" type="search" placeholder="사전 검색" aria-label="표현, 뜻풀이, 예문, 에피소드 검색">
 <ul id="entries"></ul><p id="empty"></p>
-<button id="import" type="button" hidden>이 브라우저의 단어 가져오기</button>
+<button id="import" type="button" hidden>이 브라우저의 표현 가져오기</button>
 </aside>
 <section class="article" aria-labelledby="editor-title">
-<h2 id="editor-title">새 단어</h2>
+<h2 id="editor-title">새 표현</h2>
 <form id="editor">
-<label for="word">단어</label><input id="word" placeholder="엄마 발음 그대로" required maxlength="200" autocomplete="off">
+<label for="word">표현</label><input id="word" placeholder="엄마 발음 그대로" required maxlength="200" autocomplete="off">
 <label for="meaning">뜻풀이</label><textarea id="meaning" maxlength="12000" placeholder="어떤 뜻으로 쓰셨나요"></textarea>
 <label for="example">예문</label><textarea id="example" maxlength="12000" placeholder="이 말이 들어간 문장을 실감나게 적어 보세요"></textarea>
 <label for="episode">에피소드</label><textarea id="episode" maxlength="12000" placeholder="이 말과 연관된 에피소드를 최대한 이야기처럼 자세히 적어 주세요"></textarea>
@@ -61,7 +61,7 @@
   <button type="button" class="primary" id="add-opinion" aria-controls="opinion-form" aria-expanded="false" hidden>내 에피소드 추가하기</button>
   <form id="opinion-form">
     <label for="opinion">내 에피소드 추가</label>
-    <textarea id="opinion" maxlength="4000" required placeholder="이 단어와 연관된 내 에피소드를 추가해 주세요"></textarea>
+    <textarea id="opinion" maxlength="4000" required placeholder="이 표현과 연관된 내 에피소드를 추가해 주세요"></textarea>
     <button id="post" type="submit">에피소드 저장</button>
   </form>
 </div>

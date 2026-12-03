@@ -52,11 +52,11 @@ async function api(request, url, db, user) {
       INSERT INTO opinions (id, entry_id, author_name, body)
       SELECT ?, id, ?, ? FROM entries WHERE id = ?
     `).bind(crypto.randomUUID(), user.name, body, id).run();
-    return result.meta.changes ? reply({ id }, 201) : error("이 단어가 삭제되었습니다.", 404);
+    return result.meta.changes ? reply({ id }, 201) : error("이 표현이 삭제되었습니다.", 404);
   }
   if (opinions) return error("지원하지 않는 요청입니다.", 405);
   const values = entryValues(data);
-  if (!values) return error("단어, 뜻풀이, 예문, 에피소드의 입력 내용을 확인해 주세요.", 400);
+  if (!values) return error("표현, 뜻풀이, 예문, 에피소드의 입력 내용을 확인해 주세요.", 400);
   if (method === "POST") {
     const result = await db.prepare(`
       INSERT INTO entries (id, author_id, author_name, word, meaning, example, episode)
