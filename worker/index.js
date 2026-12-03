@@ -30,15 +30,21 @@ async function api(request, url, db, user) {
     const [entries, opinions] = await db.batch([
       db.prepare(`SELECT id, CASE WHEN author_id LIKE 'family:%' THEN author_name ELSE '양규' END AS author,
         ${ownsEntry} AS mine, word, meaning, example, episode FROM entries`).bind(user.id, user.id),
-      db.prepare("SELECT entry_id, author_name AS author, body FROM opinions ORDER BY created_at, rowid"),
+      db.prepare("SELECT id, entry_id, author_name AS author, author_name = ? AS mine, body FROM opinions ORDER BY created_at, rowid").bind(user.name),
     ]);
     const byEntry = new Map(entries.results.map((entry) => [entry.id, { ...entry, opinions: [] }]));
     for (const { entry_id, ...opinion } of opinions.results) byEntry.get(entry_id)?.opinions.push(opinion);
     return reply({ name: user.name, entries: [...byEntry.values()] });
   }
-  const match = url.pathname.match(/^\/api\/entries\/([a-f0-9-]{36})(\/opinions)?$/i);
+  const match = url.pathname.match(/^\/api\/entries\/([a-f0-9-]{36})(\/opinions(?:\/([a-f0-9-]{36}))?)?$/i);
   if (!match) return error("항목을 찾을 수 없습니다.", 404);
-  const [, id, opinions] = match;
+  const [, id, opinions, opinionId] = match;
+  if (opinionId && !uuidPattern.test(opinionId)) return error("항목을 찾을 수 없습니다.", 404);
+  if (opinionId && method === "DELETE") {
+    const result = await db.prepare("DELETE FROM opinions WHERE id = ? AND entry_id = ? AND author_name = ?")
+      .bind(opinionId, id, user.name).run();
+    return result.meta.changes ? reply({ id: opinionId }) : error("작성자만 삭제할 수 있습니다.", 403);
+  }
   if (!opinions && method === "DELETE") {
     const result = await db.prepare(`DELETE FROM entries WHERE id = ? AND ${ownsEntry}`).bind(id, user.id, user.id).run();
     return result.meta.changes ? reply({ id }) : error("작성자만 삭제할 수 있습니다.", 403);
@@ -46,9 +52,14 @@ async function api(request, url, db, user) {
   if (!["POST", "PUT"].includes(method)) return error("지원하지 않는 요청입니다.", 405);
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return error("입력 내용을 확인해 주세요.", 415);
   const data = await request.json().catch(() => null);
-  if (opinions && method === "POST") {
+  if ((opinions && !opinionId && method === "POST") || (opinionId && method === "PUT")) {
     const body = typeof data?.body === "string" ? data.body.trim() : "";
-    if (!body || body.length > 4000) return error("의견을 1~4,000자로 적어 주세요.", 400);
+    if (!body || body.length > 4000) return error("에피소드를 1~4,000자로 적어 주세요.", 400);
+    if (opinionId) {
+      const result = await db.prepare("UPDATE opinions SET body = ? WHERE id = ? AND entry_id = ? AND author_name = ?")
+        .bind(body, opinionId, id, user.name).run();
+      return result.meta.changes ? reply({ id: opinionId }) : error("작성자만 수정할 수 있습니다.", 403);
+    }
     if (data.id !== undefined && (typeof data.id !== "string" || !uuidPattern.test(data.id))) {
       return error("에피소드 번호를 확인할 수 없습니다.", 400);
     }

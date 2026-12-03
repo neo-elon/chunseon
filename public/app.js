@@ -11,11 +11,13 @@ let entries = [];
 let selected = null;
 let pendingId = null;
 let pendingEpisode = null;
+let editingEpisode = null;
 const searchText = new WeakMap();
 let dirty = false;
 let busy = false;
 let ready = false;
 let profile = "";
+let currentName = "";
 
 function status(message) {
   find("status").textContent = message;
@@ -75,6 +77,8 @@ function controls() {
   for (const id of ["save", "remove", "post", "new", "import"]) find(id).disabled = busy || !ready;
   opinion.readOnly = busy;
   addOpinion.disabled = busy || !ready;
+  find("cancel-opinion").disabled = busy;
+  for (const button of find("opinions").querySelectorAll("button")) button.disabled = busy;
 }
 
 function openEntry(id, force = false) {
@@ -86,24 +90,52 @@ function openEntry(id, force = false) {
   const entry = entries.find((item) => item.id === selected);
   for (const field of fields) find(field).value = entry?.[field] ?? "";
   find("word").setCustomValidity("");
-  opinion.value = "";
+  closeOpinionForm();
   dirty = false;
   const editorTitle = find("editor-title");
   editorTitle.textContent = entry ? (entry.mine ? "표현 편집" : "표현 보기") : "새 표현";
   editorTitle.hidden = Boolean(entry);
   find("discussion").hidden = !entry;
   addOpinion.hidden = !entry;
-  addOpinion.setAttribute("aria-expanded", "false");
-  opinionForm.hidden = true;
   find("word").labels[0].textContent = entry ? `표현 (작성자 : ${entry.author})` : "표현";
   status("");
-  find("opinions").replaceChildren(...(entry?.opinions ?? []).map(({ author, body }) => {
+  find("opinions").replaceChildren(...(entry?.opinions ?? []).map(({ id: episodeId, author, body, mine }) => {
     const item = document.createElement("li");
     const name = document.createElement("strong");
     const text = document.createElement("p");
     name.textContent = author;
     text.textContent = body;
     item.append(name, text);
+    if (mine && episodeId) {
+      const buttons = document.createElement("div");
+      buttons.className = "form-buttons episode-actions";
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.textContent = "수정";
+      edit.addEventListener("click", () => {
+        if (opinion.value.trim() && !confirm("저장하지 않은 에피소드 입력을 취소할까요?")) return;
+        closeOpinionForm();
+        openOpinionForm(episodeId);
+        opinion.value = body;
+        opinion.focus();
+      });
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "삭제";
+      remove.addEventListener("click", () => {
+        if (!confirm("이 에피소드를 삭제할까요?")) return;
+        run(async () => {
+          await request("/" + selected + "/opinions/" + episodeId, "DELETE");
+          const entry = entries.find(({ id }) => id === selected);
+          entry.opinions = entry.opinions.filter(({ id }) => id !== episodeId);
+          if (editingEpisode === episodeId) closeOpinionForm();
+          item.remove();
+          status("에피소드를 삭제했습니다.");
+        });
+      });
+      buttons.append(edit, remove);
+      item.append(buttons);
+    }
     return item;
   }));
   controls();
@@ -125,7 +157,8 @@ async function refresh() {
     [added[index], added[other]] = [added[other], added[index]];
   }
   entries = [...added, ...retained];
-  find("account").textContent = "현재 접속자 " + data.name;
+  currentName = data.name;
+  find("account").textContent = "현재 접속자 " + currentName;
   ready = true;
 }
 
@@ -155,14 +188,11 @@ form.addEventListener("submit", (event) => {
   run(async () => {
     const id = selected ?? (pendingId ??= crypto.randomUUID());
     const opinionDraft = opinion.value;
+    const episodeBeingEdited = editingEpisode;
     await request("/" + id, selected ? "PUT" : "POST", values);
     dirty = false;
     await refresh();
-    openEntry(id, true);
-    if (opinionDraft) {
-      opinion.value = opinionDraft;
-      openOpinionForm();
-    }
+    reopenWithEpisodeDraft(id, opinionDraft, episodeBeingEdited);
   });
 });
 find("remove").addEventListener("click", () => {
@@ -174,7 +204,25 @@ find("remove").addEventListener("click", () => {
     status("표현을 삭제했습니다.");
   });
 });
-function openOpinionForm() {
+function reopenWithEpisodeDraft(id, draft, episodeId) {
+  openEntry(id, true);
+  if (!draft) return;
+  openOpinionForm(episodeId);
+  opinion.value = draft;
+}
+
+function closeOpinionForm() {
+  editingEpisode = null;
+  pendingEpisode = null;
+  opinion.value = "";
+  opinionForm.hidden = true;
+  addOpinion.hidden = !selected;
+  addOpinion.setAttribute("aria-expanded", "false");
+}
+
+function openOpinionForm(episodeId = null) {
+  editingEpisode = episodeId;
+  opinion.labels[0].textContent = episodeId ? "내 에피소드 수정" : "내 에피소드 추가";
   opinionForm.hidden = false;
   addOpinion.hidden = true;
   addOpinion.setAttribute("aria-expanded", "true");
@@ -183,6 +231,10 @@ function openOpinionForm() {
 addOpinion.addEventListener("click", () => {
   openOpinionForm();
   opinion.focus();
+});
+find("cancel-opinion").addEventListener("click", () => {
+  closeOpinionForm();
+  addOpinion.focus();
 });
 opinionForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -193,13 +245,20 @@ opinionForm.addEventListener("submit", (event) => {
   }
   run(async () => {
     const body = opinion.value.trim();
-    if (pendingEpisode?.body !== body) pendingEpisode = { id: crypto.randomUUID(), body };
-    await request("/" + selected + "/opinions", "POST", pendingEpisode);
-    pendingEpisode = null;
-    opinion.value = "";
-    await refresh();
+    const path = "/" + selected + "/opinions";
+    if (editingEpisode) {
+      await request(path + "/" + editingEpisode, "PUT", { body });
+      const entry = entries.find(({ id }) => id === selected);
+      entry.opinions.find(({ id }) => id === editingEpisode).body = body;
+    } else {
+      if (pendingEpisode?.body !== body) pendingEpisode = { id: crypto.randomUUID(), body };
+      await request(path, "POST", pendingEpisode);
+      const entry = entries.find(({ id }) => id === selected);
+      entry.opinions.push({ ...pendingEpisode, author: currentName, mine: true });
+    }
     openEntry(selected, true);
-    if (!addOpinion.hidden) addOpinion.focus();
+    status("에피소드를 저장했습니다.");
+    addOpinion.focus();
   });
 });
 find("new").addEventListener("click", () => { openEntry(null); if (!dirty) find("word").focus(); });
