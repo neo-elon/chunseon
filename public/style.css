@@ -169,5 +169,5 @@ form input:read-only, textarea:read-only { background: var(--subtle); border-col
 .guide-page li + li { margin-top: .3rem; }
 .guide-page a { color: var(--accent); }
 
-.episode-actions { margin: .4rem 0; }
+.episode-actions { justify-content: flex-end; margin: .4rem 0; }
 .episode-actions button { min-height: 2.25rem; padding: .3rem .65rem; }
