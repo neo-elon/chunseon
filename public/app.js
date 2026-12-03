@@ -40,7 +40,7 @@ function renderList() {
     const item = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = `${entry.word} (작성자 : ${entry.author})`;
+    button.textContent = entry.word;
     if (entry.id === selected) button.setAttribute("aria-current", "true");
     button.addEventListener("click", () => openEntry(entry.id));
     item.append(button);
@@ -78,7 +78,8 @@ function openEntry(id, force = false) {
   addOpinion.hidden = !entry;
   addOpinion.setAttribute("aria-expanded", "false");
   opinionForm.hidden = true;
-  status(entry ? "작성자 · " + entry.author : "");
+  find("word").labels[0].textContent = entry ? `단어 (작성자 : ${entry.author})` : "단어";
+  status("");
   find("opinions").replaceChildren(...(entry?.opinions ?? []).map(({ author, body }) => {
     const item = document.createElement("li");
     const name = document.createElement("strong");
