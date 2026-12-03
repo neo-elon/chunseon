@@ -10,6 +10,8 @@ let listLimit = pageSize;
 let entries = [];
 let selected = null;
 let pendingId = null;
+let pendingEpisode = null;
+const searchText = new WeakMap();
 let dirty = false;
 let busy = false;
 let ready = false;
@@ -28,16 +30,27 @@ async function request(path = "", method = "GET", body) {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "요청을 처리하지 못했습니다.");
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    throw new Error(data?.error || "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+  }
   return data;
 }
 
+function normalizeSearch(value) {
+  return value.trim().normalize().toLocaleLowerCase("ko");
+}
+
+function matchesSearch(entry, query) {
+  if (!searchText.has(entry)) {
+    searchText.set(entry, fields.map((key) => normalizeSearch(entry[key] ?? "")));
+  }
+  return searchText.get(entry).some((value) => value.includes(query));
+}
+
 function renderList() {
-  const query = find("search").value.trim().normalize().toLocaleLowerCase("ko");
-  const matches = query ? entries.filter((entry) => fields.some((key) =>
-    entry[key].normalize().toLocaleLowerCase("ko").includes(query)
-  )).sort((a, b) => a.word.localeCompare(b.word, "ko")) : entries;
+  const query = normalizeSearch(find("search").value);
+  const matches = query ? entries.filter((entry) => matchesSearch(entry, query)).sort((a, b) => a.word.localeCompare(b.word, "ko")) : entries;
   const items = matches.slice(0, listLimit).map((entry) => {
     const item = document.createElement("li");
     const button = document.createElement("button");
@@ -69,6 +82,7 @@ function openEntry(id, force = false) {
   if (!force && (dirty || opinion.value.trim()) && !confirm("저장하지 않은 입력을 취소할까요?")) return;
   selected = id;
   pendingId = null;
+  pendingEpisode = null;
   const entry = entries.find((item) => item.id === selected);
   for (const field of fields) find(field).value = entry?.[field] ?? "";
   find("word").setCustomValidity("");
@@ -178,7 +192,10 @@ opinionForm.addEventListener("submit", (event) => {
     return;
   }
   run(async () => {
-    await request("/" + selected + "/opinions", "POST", { body: opinion.value });
+    const body = opinion.value.trim();
+    if (pendingEpisode?.body !== body) pendingEpisode = { id: crypto.randomUUID(), body };
+    await request("/" + selected + "/opinions", "POST", pendingEpisode);
+    pendingEpisode = null;
     opinion.value = "";
     await refresh();
     openEntry(selected, true);
@@ -237,7 +254,6 @@ document.addEventListener("click", (event) => {
 const dictionary = find("dictionary");
 const familyStatus = find("family-status");
 const profileButtons = [...picker.querySelectorAll("[data-profile]")];
-
 
 for (const button of profileButtons) {
   button.addEventListener("click", async () => {

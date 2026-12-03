@@ -3,6 +3,7 @@ const reply = (data, status = 200) => Response.json(data, {
 });
 const error = (message, status) => reply({ error: message }, status);
 
+const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const profiles = new Map([["sungyu", "순규"], ["jiyeon", "지연"], ["yanggyu", "양규"]]);
 
 function selectedProfile(request) {
@@ -48,11 +49,20 @@ async function api(request, url, db, user) {
   if (opinions && method === "POST") {
     const body = typeof data?.body === "string" ? data.body.trim() : "";
     if (!body || body.length > 4000) return error("의견을 1~4,000자로 적어 주세요.", 400);
+    if (data.id !== undefined && (typeof data.id !== "string" || !uuidPattern.test(data.id))) {
+      return error("에피소드 번호를 확인할 수 없습니다.", 400);
+    }
+    const episodeId = data.id ?? crypto.randomUUID();
     const result = await db.prepare(`
       INSERT INTO opinions (id, entry_id, author_name, body)
-      SELECT ?, id, ?, ? FROM entries WHERE id = ?
-    `).bind(crypto.randomUUID(), user.name, body, id).run();
-    return result.meta.changes ? reply({ id }, 201) : error("이 표현이 삭제되었습니다.", 404);
+      SELECT ?, id, ?, ? FROM entries WHERE id = ? ON CONFLICT(id) DO NOTHING
+    `).bind(episodeId, user.name, body, id).run();
+    if (result.meta.changes) return reply({ id }, 201);
+    const existing = await db.prepare("SELECT entry_id, author_name, body FROM opinions WHERE id = ?")
+      .bind(episodeId).first();
+    if (!existing) return error("이 표현이 삭제되었습니다.", 404);
+    return existing.entry_id === id && existing.author_name === user.name && existing.body === body
+      ? reply({ id }) : error("이미 등록된 에피소드 번호입니다.", 409);
   }
   if (opinions) return error("지원하지 않는 요청입니다.", 405);
   const values = entryValues(data);
