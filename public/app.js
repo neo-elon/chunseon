@@ -347,7 +347,7 @@ exportButton.addEventListener("click", async () => {
     exportStatus.hidden = false;
   } finally {
     exportButton.disabled = false;
-    exportButton.textContent = "내보내기";
+    exportButton.textContent = "내용 내보내기";
   }
 });
 
@@ -386,18 +386,4 @@ for (const button of profileButtons) {
   });
 }
 
-find("switch-profile").addEventListener("click", () => {
-  if (busy || ((dirty || opinion.value.trim()) && !confirm("저장하지 않은 입력을 취소할까요?"))) return;
-  ready = false;
-  profile = "";
-  entries = [];
-  openEntry(null, true);
-  dictionary.hidden = true;
-  profileMenu.open = false;
-  profileMenu.hidden = true;
-  exportStatus.hidden = true;
-  picker.hidden = false;
-  familyStatus.textContent = "";
-  profileButtons[0].focus();
-});
 controls();

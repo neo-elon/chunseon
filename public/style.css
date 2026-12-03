@@ -60,7 +60,7 @@ aside {
 .list-top, .actions, .form-buttons { display: flex; align-items: center; gap: .65rem; }
 .list-top, .actions { justify-content: space-between; }
 .list-top h2 { font-size: 1rem; }
-#new, #switch-profile { white-space: nowrap; }
+#new { white-space: nowrap; }
 #search {
   appearance: none;
   width: 100%;
