@@ -155,14 +155,6 @@ form input:read-only, textarea:read-only { background: var(--subtle); border-col
   .actions { flex-wrap: wrap; }
 }
 
-.guide-menu-link {
-  color: var(--accent);
-  padding: .45rem .5rem;
-  text-align: center;
-  border-top: 1px solid var(--line);
-  text-decoration: none;
-}
-.guide-menu-link:hover { background: var(--subtle); text-decoration: underline; }
 .guide-page {
   max-width: 44rem;
   margin: auto;
