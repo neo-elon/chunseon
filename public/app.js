@@ -71,7 +71,9 @@ function openEntry(id, force = false) {
   find("word").setCustomValidity("");
   opinion.value = "";
   dirty = false;
-  find("editor-title").textContent = entry ? (entry.mine ? "단어 편집" : "단어 보기") : "새 단어";
+  const editorTitle = find("editor-title");
+  editorTitle.textContent = entry ? (entry.mine ? "단어 편집" : "단어 보기") : "새 단어";
+  editorTitle.hidden = Boolean(entry?.mine);
   find("discussion").hidden = !entry;
   addOpinion.hidden = !entry || Boolean(entry.mine);
   addOpinion.setAttribute("aria-expanded", "false");
