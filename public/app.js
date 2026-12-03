@@ -75,9 +75,9 @@ function openEntry(id, force = false) {
   editorTitle.textContent = entry ? (entry.mine ? "단어 편집" : "단어 보기") : "새 단어";
   editorTitle.hidden = Boolean(entry?.mine);
   find("discussion").hidden = !entry;
-  addOpinion.hidden = !entry || Boolean(entry.mine);
+  addOpinion.hidden = !entry;
   addOpinion.setAttribute("aria-expanded", "false");
-  opinionForm.hidden = !entry?.mine;
+  opinionForm.hidden = true;
   status(entry ? "작성자 · " + entry.author : "");
   find("opinions").replaceChildren(...(entry?.opinions ?? []).map(({ author, body }) => {
     const item = document.createElement("li");
@@ -129,7 +129,10 @@ form.addEventListener("submit", (event) => {
     dirty = false;
     await refresh();
     openEntry(id, true);
-    opinion.value = opinionDraft;
+    if (opinionDraft) {
+      opinion.value = opinionDraft;
+      openOpinionForm();
+    }
   });
 });
 find("remove").addEventListener("click", () => {
@@ -141,10 +144,14 @@ find("remove").addEventListener("click", () => {
     status("단어를 삭제했습니다.");
   });
 });
-addOpinion.addEventListener("click", () => {
+function openOpinionForm() {
   opinionForm.hidden = false;
   addOpinion.hidden = true;
   addOpinion.setAttribute("aria-expanded", "true");
+}
+
+addOpinion.addEventListener("click", () => {
+  openOpinionForm();
   opinion.focus();
 });
 opinionForm.addEventListener("submit", (event) => {
