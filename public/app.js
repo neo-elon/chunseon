@@ -158,7 +158,6 @@ async function refresh() {
   }
   entries = [...added, ...retained];
   currentName = data.name;
-  find("account").textContent = "현재 접속자 " + currentName;
   ready = true;
 }
 
