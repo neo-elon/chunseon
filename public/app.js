@@ -73,7 +73,7 @@ function openEntry(id, force = false) {
   dirty = false;
   const editorTitle = find("editor-title");
   editorTitle.textContent = entry ? (entry.mine ? "단어 편집" : "단어 보기") : "새 단어";
-  editorTitle.hidden = Boolean(entry?.mine);
+  editorTitle.hidden = Boolean(entry);
   find("discussion").hidden = !entry;
   addOpinion.hidden = !entry;
   addOpinion.setAttribute("aria-expanded", "false");
