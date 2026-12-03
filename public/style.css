@@ -13,7 +13,7 @@
 body { margin: 0; }
 [hidden] { display: none !important; }
 
-.site-header { border-bottom: 1px solid var(--line); }
+.site-header { background: var(--accent-soft); border-bottom: 1px solid var(--line); }
 .site-header-inner {
   display: flex;
   align-items: center;
