@@ -95,7 +95,7 @@ function openEntry(id, force = false) {
 async function refresh() {
   const data = await request();
   entries = data.entries;
-  find("account").textContent = "작성자 · " + data.name;
+  find("account").textContent = "현재 접속자 " + data.name;
   ready = true;
 }
 
