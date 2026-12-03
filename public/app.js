@@ -347,7 +347,7 @@ exportButton.addEventListener("click", async () => {
     exportStatus.hidden = false;
   } finally {
     exportButton.disabled = false;
-    exportButton.textContent = "내용 내보내기";
+    exportButton.textContent = "원고 내보내기";
   }
 });
 
