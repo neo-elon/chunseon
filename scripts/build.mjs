@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 const files = {
   "/": ["index.html", "text/html; charset=utf-8"],
   "/guide.html": ["guide.html", "text/html; charset=utf-8"],
+  "/favicon.png": ["favicon.png", "image/png"],
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
 };
