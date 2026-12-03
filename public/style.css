@@ -96,7 +96,8 @@ form input, textarea {
 form input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
 #word { font-size: 1.18rem; font-weight: 700; }
 textarea { min-height: 4.6rem; resize: vertical; }
-#episode { min-height: 6rem; }
+#episode { min-height: clamp(20rem, 48vh, 36rem); }
+#episode:read-only { min-height: 6rem; }
 form input:read-only, textarea:read-only { background: var(--subtle); border-color: var(--line); }
 #remove { color: #9c3030; }
 #discussion { margin-top: 1.75rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
