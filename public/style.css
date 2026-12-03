@@ -100,7 +100,7 @@ form input, textarea {
 form input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
 #word { font-weight: 700; }
 textarea { min-height: 3.7rem; resize: vertical; }
-#episode { min-height: clamp(20rem, 48vh, 36rem); }
+#episode, #opinion { min-height: clamp(20rem, 48vh, 36rem); }
 #episode:read-only { min-height: 6rem; }
 form input:read-only, textarea:read-only { background: var(--subtle); border-color: var(--line); }
 #remove { color: #9c3030; }
