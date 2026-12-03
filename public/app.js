@@ -40,7 +40,7 @@ function renderList() {
     const item = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = entry.word;
+    button.textContent = `${entry.word} (작성자 : ${entry.author})`;
     if (entry.id === selected) button.setAttribute("aria-current", "true");
     button.addEventListener("click", () => openEntry(entry.id));
     item.append(button);
