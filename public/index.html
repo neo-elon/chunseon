@@ -7,12 +7,9 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="cover">
-  <div class="cover-inner">
-    <div class="cover-copy">
-      <h1><span>강춘선 여사의</span>황도말 사전</h1>
-    </div>
-    <div class="cover-art" role="img" aria-label="황도의 갯벌과 바닷마을을 그린 풍경"></div>
+<header class="site-header">
+  <div class="site-header-inner">
+    <h1>강춘선 여사의 황도말 사전</h1>
   </div>
 </header>
 <div id="family-picker" class="family-picker" aria-labelledby="family-title">
@@ -27,12 +24,12 @@
 <main id="dictionary" hidden>
 <aside aria-label="단어 목록">
 <div class="list-top"><h2>단어 목록</h2><button id="new" type="button">+ 새 단어</button></div>
-<input id="search" type="search" placeholder="단어, 뜻풀이, 예문, 에피소드 검색" aria-label="단어, 뜻풀이, 예문, 에피소드 검색">
+<input id="search" type="search" placeholder="사전 검색" aria-label="단어, 뜻풀이, 예문, 에피소드 검색">
 <ul id="entries"></ul><p id="empty"></p>
 <div class="account-row"><p id="account"></p><button type="button" id="switch-profile">사용자 변경</button></div>
 <button id="import" type="button" hidden>이 브라우저의 단어 가져오기</button>
 </aside>
-<section aria-labelledby="editor-title">
+<section class="article" aria-labelledby="editor-title">
 <h2 id="editor-title">새 단어</h2>
 <form id="editor">
 <label for="word">단어</label><input id="word" placeholder="들은 말 그대로" required maxlength="200" autocomplete="off">
