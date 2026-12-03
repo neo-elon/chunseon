@@ -163,6 +163,7 @@ form input:read-only, textarea:read-only { background: var(--subtle); border-col
 }
 .guide-page .guide-title { font-size: clamp(1.45rem, 4.5vw, 2rem); }
 .guide-page h3, .guide-purpose { font-size: 1.25rem; margin: 1.25rem 0 0; }
+.guide-purpose { margin-top: 2.85rem; }
 #family-title { font-size: 1.25rem; }
 .guide-page p, .guide-page ul { margin: .4rem 0 .85rem; }
 .guide-page ul { padding-inline-start: 1.4rem; }
