@@ -1,5 +1,6 @@
 :root {
   color-scheme: light;
+  scrollbar-gutter: stable;
   font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   color: #18212d;
   background: #fff;
@@ -10,6 +11,9 @@
   --accent-soft: #eaf2ff;
 }
 * { box-sizing: border-box; }
+@supports not (scrollbar-gutter: stable) {
+  html { overflow-y: scroll; }
+}
 body { margin: 0; }
 [hidden] { display: none !important; }
 
