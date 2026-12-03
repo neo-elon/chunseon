@@ -17,7 +17,7 @@ body { margin: 0; }
 .site-header-inner {
   max-width: 77rem;
   margin: auto;
-  padding: 1.15rem clamp(1rem, 4vw, 2.5rem);
+  padding: .75rem clamp(1rem, 4vw, 2.5rem);
 }
 h1 { margin: 0; font-size: clamp(1.2rem, 3.4vw, 1.55rem); letter-spacing: -.04em; }
 h2 { margin: 0; letter-spacing: -.035em; }
@@ -47,9 +47,9 @@ aside {
   position: sticky;
   top: 0;
   display: grid;
-  gap: .8rem;
+  gap: .55rem;
   min-width: 0;
-  padding: 1.6rem 1rem 1.4rem clamp(1rem, 4vw, 2.5rem);
+  padding: 1rem 1rem clamp(1rem, 4vw, 2.5rem);
 }
 .list-top, .actions, .account-row, .form-buttons { display: flex; align-items: center; gap: .65rem; }
 .list-top, .actions, .account-row { justify-content: space-between; }
@@ -72,38 +72,40 @@ aside {
   border: 0;
   background: transparent;
   overflow-wrap: anywhere;
+  min-height: 2.25rem;
+  padding-block: .3rem;
 }
 #entries button:hover { background: var(--subtle); }
 #entries button[aria-current="true"] { color: #174680; background: var(--accent-soft); font-weight: 700; }
 #empty, #account, #status, #family-status { color: var(--muted); font-size: .9rem; }
 #empty, #account { margin: 0; }
 #empty:empty, #family-status:empty { display: none; }
-.account-row { border-top: 1px solid var(--line); padding-top: .75rem; gap: .4rem; }
+.account-row { border-top: 1px solid var(--line); padding-top: .55rem; gap: .4rem; }
 #switch-profile { min-height: 2.2rem; padding-inline: .5rem; }
 
-.article { min-width: 0; padding: 1.6rem clamp(1.1rem, 5vw, 3.8rem) 3.5rem; border-left: 1px solid var(--line); }
-#editor-title { font-size: clamp(1.65rem, 4vw, 2.25rem); padding-bottom: .8rem; border-bottom: 1px solid var(--line); margin-bottom: 1.35rem; }
-form label { display: block; font-size: .95rem; font-weight: 700; margin: 0 0 .45rem; }
+.article { min-width: 0; padding: 1rem clamp(1.1rem, 5vw, 3.8rem) 1.5rem; border-left: 1px solid var(--line); }
+#editor-title { font-size: clamp(1.65rem, 4vw, 2.25rem); padding-bottom: .5rem; border-bottom: 1px solid var(--line); margin-bottom: .85rem; }
+form label { display: block; font-size: .95rem; font-weight: 700; margin: 0 0 .25rem; }
 form input, textarea {
   display: block;
   width: 100%;
   background: #fff;
-  padding: .65rem .8rem;
+  padding: .45rem .75rem;
   border: 1px solid #cbd4df;
-  margin-bottom: 1.2rem;
-  line-height: 1.6;
+  margin-bottom: .75rem;
+  line-height: 1.45;
 }
 form input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
 #word { font-weight: 700; }
-textarea { min-height: 4.6rem; resize: vertical; }
+textarea { min-height: 3.7rem; resize: vertical; }
 #episode { min-height: clamp(20rem, 48vh, 36rem); }
 #episode:read-only { min-height: 6rem; }
 form input:read-only, textarea:read-only { background: var(--subtle); border-color: var(--line); }
 #remove { color: #9c3030; }
-#discussion { margin-top: 1.75rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+#discussion { margin-top: 1.15rem; padding-top: .8rem; border-top: 1px solid var(--line); }
 #discussion h2 { font-size: 1.15rem; }
 #opinions { list-style: none; padding: 0; margin: .6rem 0 1rem; }
-#opinions li { border-bottom: 1px solid var(--line); padding: .65rem 0; }
+#opinions li { border-bottom: 1px solid var(--line); padding: .45rem 0; }
 #opinions p { margin: .35rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 #opinion-form { margin-top: 1rem; }
 .family-picker {
@@ -118,9 +120,9 @@ form input:read-only, textarea:read-only { background: var(--subtle); border-col
 
 @media (max-width: 700px) {
   #dictionary { display: block; }
-  aside { position: static; padding: 1rem; gap: .6rem; background: var(--subtle); }
+  aside { position: static; padding: .75rem 1rem; gap: .45rem; background: var(--subtle); }
   #search { background: #fff; }
   #entries { max-height: 10rem; }
-  .article { border-left: 0; border-top: 1px solid var(--line); padding-top: 1.25rem; }
+  .article { border-left: 0; border-top: 1px solid var(--line); padding-top: .85rem; }
   .actions { flex-wrap: wrap; }
 }
