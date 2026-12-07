@@ -70,10 +70,10 @@ function renderList() {
 
 function controls() {
   const entry = entries.find(({ id }) => id === selected);
-  const writable = !entry || entry.mine;
+  const writable = true;
   find("save").hidden = !writable;
   find("remove").hidden = !entry?.mine;
-  for (const field of fields) find(field).readOnly = !writable || busy;
+  for (const field of fields) find(field).readOnly = busy || (field === "episode" && entry && !entry.mine);
   for (const id of ["save", "remove", "post", "new", "import"]) find(id).disabled = busy || !ready;
   opinion.readOnly = busy;
   addOpinion.disabled = busy || !ready;
@@ -93,11 +93,11 @@ function openEntry(id, force = false) {
   closeOpinionForm();
   dirty = false;
   const editorTitle = find("editor-title");
-  editorTitle.textContent = entry ? (entry.mine ? "표현 편집" : "표현 보기") : "새 표현";
+  editorTitle.textContent = entry ? "함께 다듬기" : "새 표현";
   editorTitle.hidden = Boolean(entry);
   find("discussion").hidden = !entry;
   addOpinion.hidden = !entry;
-  find("word").labels[0].textContent = entry ? `표현 (작성자 : ${entry.author})` : "표현";
+  find("word").labels[0].textContent = entry ? `표현 (최초 등록 : ${entry.author})` : "표현";
   status("");
   find("opinions").replaceChildren(...(entry?.opinions ?? []).map(({ id: episodeId, author, body, mine }) => {
     const item = document.createElement("li");
@@ -136,6 +136,14 @@ function openEntry(id, force = false) {
       buttons.append(edit, remove);
       item.append(buttons);
     }
+    return item;
+  }));
+  const history = find("history");
+  history.hidden = !entry?.history?.length;
+  find("history-list").replaceChildren(...(entry?.history ?? []).map(change => {
+    const item = document.createElement("li");
+    item.textContent = `${change.editor} · ${change.changed_at} UTC\n이전 표현: ${change.word}\n이전 뜻풀이: ${change.meaning}\n이전 예문: ${change.example}`;
+    item.style.whiteSpace = "pre-wrap";
     return item;
   }));
   controls();
@@ -188,6 +196,7 @@ form.addEventListener("submit", (event) => {
     const id = selected ?? (pendingId ??= crypto.randomUUID());
     const opinionDraft = opinion.value;
     const episodeBeingEdited = editingEpisode;
+    if (selected && !entries.find(e => e.id === selected)?.mine) delete values.episode;
     await request("/" + id, selected ? "PUT" : "POST", values);
     dirty = false;
     await refresh();
@@ -221,7 +230,7 @@ function closeOpinionForm() {
 
 function openOpinionForm(episodeId = null) {
   editingEpisode = episodeId;
-  opinion.labels[0].textContent = episodeId ? "내 에피소드 수정" : "내 에피소드 추가";
+  opinion.labels[0].textContent = episodeId ? "내 에피소드 수정" : "내 기억 보태기";
   opinionForm.hidden = false;
   addOpinion.hidden = true;
   addOpinion.setAttribute("aria-expanded", "true");

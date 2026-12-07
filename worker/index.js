@@ -26,14 +26,17 @@ const ownsEntry = "(author_id = ? OR (author_id NOT LIKE 'family:%' AND ? = 'fam
 async function api(request, url, db, user) {
   const { method } = request;
   if (method !== "GET" && request.headers.get("origin") !== url.origin) return error("요청을 확인할 수 없습니다.", 403);
+  await db.prepare("CREATE TABLE IF NOT EXISTS entry_history (id INTEGER PRIMARY KEY, entry_id TEXT NOT NULL, editor TEXT NOT NULL, changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, word TEXT NOT NULL, meaning TEXT NOT NULL, example TEXT NOT NULL)").run();
   if (url.pathname === "/api/entries" && method === "GET") {
-    const [entries, opinions] = await db.batch([
+    const [entries, opinions, history] = await db.batch([
       db.prepare(`SELECT id, CASE WHEN author_id LIKE 'family:%' THEN author_name ELSE '양규' END AS author,
         ${ownsEntry} AS mine, word, meaning, example, episode FROM entries`).bind(user.id, user.id),
       db.prepare("SELECT id, entry_id, author_name AS author, author_name = ? AS mine, body FROM opinions ORDER BY created_at, rowid").bind(user.name),
+      db.prepare("SELECT entry_id, editor, changed_at, word, meaning, example FROM entry_history ORDER BY id DESC"),
     ]);
-    const byEntry = new Map(entries.results.map((entry) => [entry.id, { ...entry, opinions: [] }]));
+    const byEntry = new Map(entries.results.map((entry) => [entry.id, { ...entry, opinions: [], history: [] }]));
     for (const { entry_id, ...opinion } of opinions.results) byEntry.get(entry_id)?.opinions.push(opinion);
+    for (const { entry_id, ...change } of history.results) byEntry.get(entry_id)?.history.push(change);
     return reply({ name: user.name, entries: [...byEntry.values()] });
   }
   const match = url.pathname.match(/^\/api\/entries\/([a-f0-9-]{36})(\/opinions(?:\/([a-f0-9-]{36}))?)?$/i);
@@ -87,10 +90,12 @@ async function api(request, url, db, user) {
     const existing = await db.prepare(`SELECT 1 AS owned FROM entries WHERE id = ? AND ${ownsEntry}`).bind(id, user.id, user.id).first();
     return existing ? reply({ id }) : error("이미 등록된 항목입니다.", 409);
   }
-  const result = await db.prepare(`
-    UPDATE entries SET word = ?, meaning = ?, example = ?, episode = COALESCE(?, episode) WHERE id = ? AND ${ownsEntry}
-  `).bind(...values, id, user.id, user.id).run();
-  return result.meta.changes ? reply({ id }) : error("작성자만 수정할 수 있습니다.", 403);
+  const [word, meaning, example, episode] = values;
+  const [, result] = await db.batch([
+    db.prepare("INSERT INTO entry_history (entry_id, editor, word, meaning, example) SELECT id, ?, word, meaning, example FROM entries WHERE id = ? AND (word != ? OR meaning != ? OR example != ?)").bind(user.name, id, word, meaning, example),
+    db.prepare(`UPDATE entries SET word = ?, meaning = ?, example = ?, episode = CASE WHEN ${ownsEntry} THEN COALESCE(?, episode) ELSE episode END WHERE id = ?`).bind(word, meaning, example, user.id, user.id, episode, id),
+  ]);
+  return result.meta.changes ? reply({ id }) : error("이 표현을 찾을 수 없습니다.", 404);
 }
 
 export default {
